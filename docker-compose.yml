@@ -1,0 +1,85 @@
+services:
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: postgres
+    ports:
+      - "5432:5432"
+    volumes:
+      - ./k8s/postgres/init.sql:/docker-entrypoint-initdb.d/init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+
+  bar-app:
+    build:
+      context: ./application-code-example/bar-app
+    image: demo-nr-profiler/bar-app:local
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      POSTGRES_URL: postgresql://postgres:postgres@postgres:5432/postgres
+      NEW_RELIC_LICENSE_KEY: ${NEW_RELIC_LICENSE_KEY:-}
+      NEW_RELIC_APP_NAME: bar-app-demo-local
+      NEW_RELIC_LABELS: demo:nr-profiler;env:local;service:bar-app
+      NEW_RELIC_THREAD_PROFILER_ENABLED: "true"
+      NEW_RELIC_CODE_LEVEL_METRICS_ENABLED: "true"
+      NEW_RELIC_APPLICATION_LOGGING_ENABLED: "true"
+      NEW_RELIC_APPLICATION_LOGGING_FORWARDING_ENABLED: "true"
+      NEW_RELIC_DISTRIBUTED_TRACING_ENABLED: "true"
+    ports:
+      - "8001:8000"
+    depends_on:
+      redis:
+        condition: service_healthy
+      postgres:
+        condition: service_healthy
+
+  foo-app:
+    build:
+      context: ./application-code-example/foo-app
+    image: demo-nr-profiler/foo-app:local
+    environment:
+      BAR_APP_BASE_URL: http://bar-app:8000
+      POKEAPI_BASE_URL: https://pokeapi.co/api/v2
+      NEW_RELIC_LICENSE_KEY: ${NEW_RELIC_LICENSE_KEY:-}
+      NEW_RELIC_APP_NAME: foo-app-demo-local
+      NEW_RELIC_LABELS: demo:nr-profiler;env:local;service:foo-app
+      NEW_RELIC_THREAD_PROFILER_ENABLED: "true"
+      NEW_RELIC_CODE_LEVEL_METRICS_ENABLED: "true"
+      NEW_RELIC_APPLICATION_LOGGING_ENABLED: "true"
+      NEW_RELIC_APPLICATION_LOGGING_FORWARDING_ENABLED: "true"
+      NEW_RELIC_DISTRIBUTED_TRACING_ENABLED: "true"
+    ports:
+      - "8000:8000"
+    depends_on:
+      - bar-app
+
+  locust:
+    build:
+      context: ./locust
+    image: demo-nr-profiler/locust:local
+    environment:
+      FOO_APP_HOST: http://foo-app:8000
+      BAR_APP_HOST: http://bar-app:8000
+      LOCUST_USERS: ${LOCUST_USERS:-20}
+      LOCUST_SPAWN_RATE: ${LOCUST_SPAWN_RATE:-5}
+      LOCUST_RUN_TIME: ${LOCUST_RUN_TIME:-5m}
+    depends_on:
+      - foo-app
+      - bar-app
+    profiles:
+      - loadtest

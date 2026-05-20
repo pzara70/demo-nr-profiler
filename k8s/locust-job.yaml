@@ -1,0 +1,43 @@
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: locust-load-test
+  namespace: nr-profiler-demo
+  labels:
+    app: locust
+spec:
+  backoffLimit: 1
+  ttlSecondsAfterFinished: 600
+  template:
+    metadata:
+      labels:
+        app: locust
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: locust
+          image: IMAGE_REGISTRY/demo-nr-profiler/locust:IMAGE_TAG
+          imagePullPolicy: IfNotPresent
+          envFrom:
+            - configMapRef:
+                name: nr-profiler-demo-config
+          env:
+            - name: LOCUST_USERS
+              value: "30"
+            - name: LOCUST_SPAWN_RATE
+              value: "5"
+            - name: LOCUST_RUN_TIME
+              value: "10m"
+            - name: LOCUST_HEADLESS
+              value: "true"
+          command:
+            - /bin/sh
+            - -c
+            - |
+              exec locust -f /locust/locustfile.py \
+                --headless \
+                -u "${LOCUST_USERS}" \
+                -r "${LOCUST_SPAWN_RATE}" \
+                --run-time "${LOCUST_RUN_TIME}" \
+                --host "${FOO_APP_HOST}" \
+                --csv /tmp/locust-results

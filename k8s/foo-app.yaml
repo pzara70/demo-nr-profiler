@@ -1,0 +1,71 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: foo-app
+  namespace: nr-profiler-demo
+  labels:
+    app: foo-app
+spec:
+  type: LoadBalancer
+  ports:
+    - name: http
+      port: 80
+      targetPort: 8000
+  selector:
+    app: foo-app
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: foo-app
+  namespace: nr-profiler-demo
+  labels:
+    app: foo-app
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: foo-app
+  template:
+    metadata:
+      labels:
+        app: foo-app
+    spec:
+      containers:
+        - name: foo-app
+          image: IMAGE_REGISTRY/demo-nr-profiler/foo-app:IMAGE_TAG
+          imagePullPolicy: IfNotPresent
+          ports:
+            - containerPort: 8000
+          envFrom:
+            - configMapRef:
+                name: nr-profiler-demo-config
+          env:
+            - name: NEW_RELIC_LICENSE_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: newrelic-license
+                  key: license_key
+            - name: NEW_RELIC_APP_NAME
+              value: foo-app-demo-gke
+            - name: NEW_RELIC_LABELS
+              value: demo:nr-profiler;env:gke;service:foo-app
+          readinessProbe:
+            httpGet:
+              path: /health/ready
+              port: 8000
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /health/live
+              port: 8000
+            initialDelaySeconds: 15
+            periodSeconds: 20
+          resources:
+            requests:
+              cpu: 200m
+              memory: 256Mi
+            limits:
+              cpu: "1"
+              memory: 768Mi

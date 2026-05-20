@@ -1,0 +1,42 @@
+[project]
+name = "bar-app"
+description = "service-description"
+requires-python = ">=3.12,<3.13"
+dynamic = ["dependencies"]
+
+[build-system]
+# poetry-core 2.x pairs with Poetry 2.x
+requires = ["poetry-core>=2.1.0"]
+build-backend = "poetry.core.masonry.api"
+
+[tool.poetry]
+package-mode = false
+
+[tool.poetry.dependencies]
+asyncpg = "^0.30.0"
+fastapi = "^0.121.0"
+httpx = "^0.28.1"
+opentelemetry-api = "^1.27.0"
+newrelic = "^11.1.0"
+pydantic = "^2.10.0"
+redis = "^5.2.0"
+uvicorn = "^0.38.0"
+opentelemetry-instrumentation-redis = "^0.62b1"
+opentelemetry-instrumentation-asyncpg = "^0.62b1"
+python-json-logger = "^3.2.0"
+
+[tool.poetry.group.dev.dependencies]
+basedpyright = "^1.33.0"
+deptry = "^0.23.1"
+dotenv = "^0.9.9"
+pre-commit = "^4.3.0"
+pytest = "^8.4.2"
+pytest-asyncio = "^1.2.0"
+pytest-cov = "^7.0.0"
+pytest-html = "^4.1.1"
+ruff = "^0.14.4"
+
+[tool.deptry.per_rule_ignores]
+DEP002 = [
+    "newrelic", # not referenced in code directly, but used for instrumentation
+]
