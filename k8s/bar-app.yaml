@@ -22,7 +22,7 @@ metadata:
   labels:
     app: bar-app
 spec:
-  replicas: 2
+  replicas: APP_REPLICAS
   selector:
     matchLabels:
       app: bar-app
@@ -33,8 +33,8 @@ spec:
     spec:
       containers:
         - name: bar-app
-          image: IMAGE_REGISTRY/demo-nr-profiler/bar-app:IMAGE_TAG
-          imagePullPolicy: IfNotPresent
+          image: IMAGE_REGISTRY/bar-app:IMAGE_TAG
+          imagePullPolicy: IMAGE_PULL_POLICY
           ports:
             - containerPort: 8000
           envFrom:
@@ -47,9 +47,9 @@ spec:
                   name: newrelic-license
                   key: license_key
             - name: NEW_RELIC_APP_NAME
-              value: bar-app-demo-gke
+              value: bar-app-demo-DEPLOY_ENV
             - name: NEW_RELIC_LABELS
-              value: demo:nr-profiler;env:gke;service:bar-app
+              value: demo:nr-profiler;env:DEPLOY_ENV;service:bar-app;platform:kubernetes
           readinessProbe:
             httpGet:
               path: /health/ready

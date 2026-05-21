@@ -1,3 +1,4 @@
+# Legacy local stack (non-Kubernetes). Prefer kind: ./scripts/setup-local.sh
 services:
   redis:
     image: redis:7-alpine

@@ -16,18 +16,18 @@ spec:
       restartPolicy: Never
       containers:
         - name: locust
-          image: IMAGE_REGISTRY/demo-nr-profiler/locust:IMAGE_TAG
-          imagePullPolicy: IfNotPresent
+          image: IMAGE_REGISTRY/locust:IMAGE_TAG
+          imagePullPolicy: IMAGE_PULL_POLICY
           envFrom:
             - configMapRef:
                 name: nr-profiler-demo-config
           env:
             - name: LOCUST_USERS
-              value: "30"
+              value: "LOCUST_USERS_VALUE"
             - name: LOCUST_SPAWN_RATE
-              value: "5"
+              value: "LOCUST_SPAWN_RATE_VALUE"
             - name: LOCUST_RUN_TIME
-              value: "10m"
+              value: "LOCUST_RUN_TIME_VALUE"
             - name: LOCUST_HEADLESS
               value: "true"
           command:
@@ -39,5 +39,4 @@ spec:
                 -u "${LOCUST_USERS}" \
                 -r "${LOCUST_SPAWN_RATE}" \
                 --run-time "${LOCUST_RUN_TIME}" \
-                --host "${FOO_APP_HOST}" \
                 --csv /tmp/locust-results

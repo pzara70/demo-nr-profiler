@@ -6,11 +6,12 @@ metadata:
   labels:
     app: foo-app
 spec:
-  type: LoadBalancer
+  type: NodePort
   ports:
     - name: http
-      port: 80
+      port: 8000
       targetPort: 8000
+FOO_NODE_PORT_LINE
   selector:
     app: foo-app
 ---
@@ -22,7 +23,7 @@ metadata:
   labels:
     app: foo-app
 spec:
-  replicas: 2
+  replicas: APP_REPLICAS
   selector:
     matchLabels:
       app: foo-app
@@ -33,8 +34,8 @@ spec:
     spec:
       containers:
         - name: foo-app
-          image: IMAGE_REGISTRY/demo-nr-profiler/foo-app:IMAGE_TAG
-          imagePullPolicy: IfNotPresent
+          image: IMAGE_REGISTRY/foo-app:IMAGE_TAG
+          imagePullPolicy: IMAGE_PULL_POLICY
           ports:
             - containerPort: 8000
           envFrom:
@@ -47,9 +48,9 @@ spec:
                   name: newrelic-license
                   key: license_key
             - name: NEW_RELIC_APP_NAME
-              value: foo-app-demo-gke
+              value: foo-app-demo-DEPLOY_ENV
             - name: NEW_RELIC_LABELS
-              value: demo:nr-profiler;env:gke;service:foo-app
+              value: demo:nr-profiler;env:DEPLOY_ENV;service:foo-app;platform:kubernetes
           readinessProbe:
             httpGet:
               path: /health/ready

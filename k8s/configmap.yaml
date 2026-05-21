@@ -13,6 +13,6 @@ data:
   NEW_RELIC_APPLICATION_LOGGING_FORWARDING_ENABLED: "true"
   NEW_RELIC_THREAD_PROFILER_ENABLED: "true"
   NEW_RELIC_CODE_LEVEL_METRICS_ENABLED: "true"
-  NEW_RELIC_LABELS: "demo:nr-profiler;env:gke"
+  NEW_RELIC_LABELS: "demo:nr-profiler;env:DEPLOY_ENV;platform:kubernetes"
   FOO_APP_HOST: "http://foo-app:8000"
   BAR_APP_HOST: "http://bar-app:8000"

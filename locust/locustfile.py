@@ -9,8 +9,9 @@ from locust import HttpUser, between, task
 
 
 class FooAppUser(HttpUser):
-    """Traffic against foo-app (public via LoadBalancer in GKE)."""
+    """Traffic against foo-app Service (cluster DNS foo-app:8000)."""
 
+    host = os.environ.get("FOO_APP_HOST", "http://foo-app:8000")
     wait_time = between(0.3, 1.5)
 
     @task(5)
