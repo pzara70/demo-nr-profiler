@@ -1,4 +1,7 @@
 .env
+demo-profiler.json
+*-sa.json
+**/gcp-*-key.json
 .k8s-rendered/
 __pycache__/
 *.pyc

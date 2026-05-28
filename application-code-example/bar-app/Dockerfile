@@ -55,4 +55,4 @@ USER appuser
 EXPOSE 8000
 VOLUME ["/tmp"]
 
-CMD ["newrelic-admin", "run-program", "uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["newrelic-admin", "run-program", "uvicorn", "src.app:app", "--host", "0.0.0.0", "--port", "8000", "--worker-class", "uvicorn.workers.UvicornWorker"]

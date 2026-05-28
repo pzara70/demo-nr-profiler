@@ -51,6 +51,23 @@ spec:
               value: foo-app-demo-DEPLOY_ENV
             - name: NEW_RELIC_LABELS
               value: demo:nr-profiler;env:DEPLOY_ENV;service:foo-app;platform:kubernetes
+            # Google Cloud Profiler (foo-app only) — profiles exported to GCP
+            - name: GOOGLE_CLOUD_PROFILER_ENABLED
+              value: "GCP_PROFILER_ENABLED"
+            - name: GOOGLE_CLOUD_PROJECT
+              value: "GCP_PROJECT_ID"
+            - name: GOOGLE_CLOUD_PROFILER_SERVICE
+              value: foo-app
+            - name: GOOGLE_CLOUD_PROFILER_SERVICE_VERSION
+              value: "IMAGE_TAG"
+            - name: GOOGLE_CLOUD_PROFILER_VERBOSE
+              value: "GCP_PROFILER_VERBOSE"
+            - name: GOOGLE_APPLICATION_CREDENTIALS
+              value: /var/secrets/gcp/credentials.json
+          volumeMounts:
+            - name: gcp-credentials
+              mountPath: /var/secrets/gcp
+              readOnly: true
           readinessProbe:
             httpGet:
               path: /health/ready
@@ -70,3 +87,8 @@ spec:
             limits:
               cpu: "1"
               memory: 768Mi
+      volumes:
+        - name: gcp-credentials
+          secret:
+            secretName: gcp-credentials
+            optional: true

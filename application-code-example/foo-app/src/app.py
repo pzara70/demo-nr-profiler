@@ -9,6 +9,7 @@ import httpx
 from fastapi import FastAPI, status
 from fastapi.responses import JSONResponse
 
+from src.gcp_profiler import start_gcp_profiler
 from src.json_logging import configure_stdout_json_logging
 from src.routes.v1.demo_profiler import router as demo_profiler_router
 from src.routes.v1.integrations import router as integrations_router
@@ -16,6 +17,7 @@ from src.routes.v1.resource import router as resource_router
 
 # logging.basicConfig(stream=sys.stdout, level=logging.INFO)
 configure_stdout_json_logging()
+start_gcp_profiler()
 
 @asynccontextmanager
 async def lifespan(app: FastAPI) -> AsyncGenerator[None, None]:

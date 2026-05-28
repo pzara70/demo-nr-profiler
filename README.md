@@ -215,6 +215,32 @@ curl "http://127.0.0.1:8000/v1/bar/cache/demo-key-1"
 | `scripts/run-load-test.sh` | Build/push Locust to registry, then Locust Job |
 | `scripts/seed-redis.sh` | Seed Redis keys |
 | `scripts/teardown-kind.sh` | Delete kind cluster |
+| `scripts/create-gcp-credentials-secret.sh` | Mount GCP SA key for Cloud Profiler (foo-app) |
+| `scripts/check-gcp-profiler.sh` | Verify API, image, pod env, and network |
+
+---
+
+## Google Cloud Profiler (foo-app)
+
+foo-app exports CPU/wall profiles to **[Cloud Profiler](https://console.cloud.google.com/profiler)** in your GCP project (in addition to New Relic).
+
+```bash
+# .env
+GCP_PROFILER_ENABLED=true
+GCP_PROJECT_ID=your-gcp-project-id
+
+./scripts/create-gcp-credentials-secret.sh /path/to/profiler-sa.json
+./scripts/build-images.sh
+./scripts/deploy-k8s.sh
+./scripts/run-load-test.sh
+```
+
+See [docs/gcp-cloud-profiler.md](docs/gcp-cloud-profiler.md). The API is enabled on the **GCP project**, not in kind:
+
+```bash
+./scripts/check-gcp-profiler.sh
+gcloud services enable cloudprofiler.googleapis.com --project=YOUR_PROJECT_ID
+```
 
 ---
 
@@ -269,6 +295,7 @@ DELETE_CLUSTER=false ./scripts/teardown-kind.sh
 | No New Relic data | Check `NEW_RELIC_LICENSE_KEY`, pod egress, agent logs |
 | `localhost:8000` refused | `kubectl get pods,svc -n nr-profiler-demo`; see `kind/kind-config.yaml` port map |
 | Locust `Connection refused` | In-cluster use `http://foo-app:8000` (Service port 8000); re-apply `k8s/foo-app.yaml` if it was port 80 |
+| Egress check HTTP **404** | **Expected** for `https://cloudprofiler.googleapis.com/` — not a failure; need HTTP `000` to indicate no route |
 | Wrong kubectl context | `kubectl config use-context kind-nr-profiler-demo` |
 | Empty profiler | Run `./scripts/run-load-test.sh` for at least 5–10 minutes |
 

@@ -102,6 +102,18 @@ render_k8s_manifests() {
   local locust_users="${LOCUST_USERS:-30}"
   local locust_spawn_rate="${LOCUST_SPAWN_RATE:-5}"
   local locust_run_time="${LOCUST_RUN_TIME:-10m}"
+  local gcp_profiler_enabled="${GCP_PROFILER_ENABLED:-false}"
+  local gcp_project_id="${GCP_PROJECT_ID:-}"
+  local gcp_profiler_verbose="${GCP_PROFILER_VERBOSE:-0}"
+
+  if [[ "$gcp_profiler_enabled" == "true" && (
+    -z "$gcp_project_id" ||
+    "$gcp_project_id" == "your-gcp-project-id" ||
+    "$gcp_project_id" == "YOUR_GCP_PROJECT_ID"
+  ) ]]; then
+    die "GCP_PROFILER_ENABLED=true but GCP_PROJECT_ID is unset or still a placeholder. \
+Set GCP_PROJECT_ID to your real GCP project (must match the service account JSON project_id)."
+  fi
 
   mkdir -p "$out_dir"
   for manifest in "$ROOT_DIR"/k8s/*.yaml; do
@@ -116,6 +128,9 @@ render_k8s_manifests() {
       -e "s|LOCUST_USERS_VALUE|${locust_users}|g" \
       -e "s|LOCUST_SPAWN_RATE_VALUE|${locust_spawn_rate}|g" \
       -e "s|LOCUST_RUN_TIME_VALUE|${locust_run_time}|g" \
+      -e "s|GCP_PROFILER_ENABLED|${gcp_profiler_enabled}|g" \
+      -e "s|GCP_PROJECT_ID|${gcp_project_id}|g" \
+      -e "s|GCP_PROFILER_VERBOSE|${gcp_profiler_verbose}|g" \
       "$manifest" >"$out_dir/$(basename "$manifest")"
   done
   log "Rendered manifests to $out_dir (registry=$registry tag=$tag)"
@@ -204,6 +219,34 @@ wait_for_rollout() {
     log "Waiting for deployment/$deployment"
     kubectl rollout status "deployment/$deployment" -n "$namespace" --timeout=300s
   done
+}
+
+check_cluster_egress_to_profiler_api() {
+  local namespace="${1:-nr-profiler-demo}"
+  local job_name="profiler-netcheck-$$"
+
+  log "--- Egress to Google (from cluster) ---"
+
+  if ! kubectl run "$job_name" --rm -i --restart=Never -n "$namespace" \
+    --image=curlimages/curl --command -- \
+    sh -c '
+      set -e
+      host="cloudprofiler.googleapis.com"
+      code=$(curl -sS -o /dev/null -w "%{http_code}" --connect-timeout 15 "https://${host}/" || true)
+      echo "HTTP status from https://${host}/ : ${code}"
+      if [ "$code" = "000" ]; then
+        echo "FAIL: cannot reach ${host} (DNS, firewall, or no egress)"
+        exit 1
+      fi
+      echo "OK: cluster can reach ${host} over HTTPS (TLS + DNS work)"
+      echo "NOTE: HTTP 404 on the API root URL is normal — not an error."
+      echo "      The Profiler agent posts to API paths like /v2/projects/.../profiles"
+      disc=$(curl -sS -o /dev/null -w "%{http_code}" --connect-timeout 15 \
+        "https://${host}/\$discovery/rest?version=v2" || true)
+      echo "Discovery document HTTP status: ${disc} (200 expected if API is reachable)"
+    ' 2>&1; then
+    log "WARN: egress check pod failed — verify kind nodes have internet access"
+  fi
 }
 
 wait_for_locust_job_pod() {

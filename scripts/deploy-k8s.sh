@@ -9,6 +9,10 @@ source "$SCRIPT_DIR/lib/common.sh"
 
 load_dotenv
 
+export GCP_PROFILER_ENABLED="${GCP_PROFILER_ENABLED:-false}"
+export GCP_PROJECT_ID="${GCP_PROJECT_ID:-}"
+export GCP_PROFILER_VERBOSE="${GCP_PROFILER_VERBOSE:-0}"
+
 require_cmd kubectl
 
 export DEPLOY_ENV="${DEPLOY_ENV:-local}"

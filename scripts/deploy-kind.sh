@@ -10,6 +10,9 @@ source "$SCRIPT_DIR/lib/common.sh"
 load_dotenv
 
 export DEPLOY_ENV="${DEPLOY_ENV:-local}"
+export GCP_PROFILER_ENABLED="${GCP_PROFILER_ENABLED:-false}"
+export GCP_PROJECT_ID="${GCP_PROJECT_ID:-}"
+export GCP_PROFILER_VERBOSE="${GCP_PROFILER_VERBOSE:-0}"
 export IMAGE_REGISTRY="$(image_registry)"
 export IMAGE_TAG="${IMAGE_TAG:-local}"
 

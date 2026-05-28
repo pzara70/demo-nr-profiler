@@ -17,6 +17,7 @@ fastapi = "^0.121.0"
 httpx = "^0.28.1"
 opentelemetry-api = "^1.27.0"
 newrelic = "^11.1.0"
+google-cloud-profiler = "^4.1.0"
 pydantic = "^2.10.0"
 uvicorn = "^0.38.0"
 python-json-logger = "^3.2.0"
@@ -35,4 +36,5 @@ ruff = "^0.14.4"
 [tool.deptry.per_rule_ignores]
 DEP002 = [
     "newrelic", # not referenced in code directly, but used for instrumentation
+    "google-cloud-profiler", # imported as googlecloudprofiler
 ]
